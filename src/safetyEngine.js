@@ -153,13 +153,13 @@ export async function analyzeTokenSafety(
       hardBlock = true;
       score -= 40;
       flags.push({ code: 'MINT_AUTHORITY_ACTIVE', severity: 'CRITICAL', message: 'Creator can mint unlimited new tokens.' });
-      plainEnglishReasons.push('Mint authority is still active — the creator can print more tokens at any time.');
+      plainEnglishReasons.push('Mint authority is still active: the creator can print more tokens at any time.');
     }
     if (freezeAuthorityEnabled) {
       hardBlock = true;
       score -= 35;
       flags.push({ code: 'FREEZE_AUTHORITY_ACTIVE', severity: 'CRITICAL', message: 'Creator can freeze holder wallets.' });
-      plainEnglishReasons.push('Freeze authority is still enabled — wallets holding this token could be frozen.');
+      plainEnglishReasons.push('Freeze authority is still enabled: wallets holding this token could be frozen.');
     }
   } else if (mintAuthorityEnabled || freezeAuthorityEnabled) {
     flags.push({
@@ -178,7 +178,7 @@ export async function analyzeTokenSafety(
       severity: 'CRITICAL',
       message: `Total pool liquidity ($${Math.round(totalReserveUsd).toLocaleString()}) is below $${thresholds.minCautionLiquidityUsd.toLocaleString()}.`,
     });
-    plainEnglishReasons.push(`Very thin liquidity ($${Math.round(totalReserveUsd).toLocaleString()}) — swapping could cause heavy loss or fail.`);
+    plainEnglishReasons.push(`Very thin liquidity ($${Math.round(totalReserveUsd).toLocaleString()}): swapping could cause heavy loss or fail.`);
   } else if (totalReserveUsd < thresholds.minSafeLiquidityUsd) {
     caution = true;
     score -= 18;
@@ -187,7 +187,7 @@ export async function analyzeTokenSafety(
       severity: 'WARNING',
       message: `Liquidity ($${Math.round(totalReserveUsd).toLocaleString()}) is below the $${thresholds.minSafeLiquidityUsd.toLocaleString()} safe floor.`,
     });
-    plainEnglishReasons.push(`Modest liquidity ($${Math.round(totalReserveUsd).toLocaleString()}) — keep trade/payment sizes small.`);
+    plainEnglishReasons.push(`Modest liquidity ($${Math.round(totalReserveUsd).toLocaleString()}): keep trade or payment sizes small.`);
   } else {
     plainEnglishReasons.push(`Healthy pool liquidity ($${Math.round(totalReserveUsd).toLocaleString()} across ${poolsArr.length} tracked pools).`);
   }
@@ -245,7 +245,7 @@ export async function analyzeTokenSafety(
       severity: 'WARNING',
       message: `Oldest tracked pool is only ${poolAgeHours.toFixed(1)}h old (under ${thresholds.minPoolAgeHoursSafe}h).`,
     });
-    plainEnglishReasons.push(`New token pool (${poolAgeHours.toFixed(1)} hours old) — newly launched pools carry higher failure risk.`);
+    plainEnglishReasons.push(`New token pool (${poolAgeHours.toFixed(1)} hours old): newly launched pools carry higher failure risk.`);
   }
 
   // Gate 7: Heavy recent sell pressure

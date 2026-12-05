@@ -144,7 +144,7 @@ export async function verifySwapQuote(
       priceImpactPct: 0,
       routeDexes: ['Direct SPL Transfer'],
       verdict: 'SAFE',
-      reason: 'Direct USDC settlement — zero swap slippage or quote divergence.',
+      reason: 'Direct USDC settlement with zero swap slippage or quote divergence.',
       computedDisclaimer: getComputedFieldDisclaimer(appName),
       provenance: provenance.toEnvelope(),
     };
