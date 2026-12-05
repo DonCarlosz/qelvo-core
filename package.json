@@ -1,0 +1,25 @@
+{
+  "name": "qelvo-core",
+  "version": "1.0.0",
+  "description": "Shared open-source Solana x CoinGecko Pro API verification, RWA-aware safety, quote divergence, launchpad survival cohort, and zero-hallucination provenance core powering Talvo, Nchedo, and Efua.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./constants": "./src/constants.js",
+    "./cgClient": "./src/cgClient.js",
+    "./provenance": "./src/provenance.js",
+    "./rwaIndex": "./src/rwaIndex.js",
+    "./safetyEngine": "./src/safetyEngine.js",
+    "./quoteVerifier": "./src/quoteVerifier.js",
+    "./cohortEngine": "./src/cohortEngine.js",
+    "./walletAnalyzer": "./src/walletAnalyzer.js",
+    "./geminiClient": "./src/geminiClient.js",
+    "./handoff": "./src/handoff.js"
+  },
+  "scripts": {
+    "test:live": "node test/live-integration.test.js",
+    "audit:secrets": "node scripts/audit-secrets.js"
+  },
+  "license": "MIT"
+}
