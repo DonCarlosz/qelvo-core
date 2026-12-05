@@ -4,6 +4,7 @@ import {
   STABLECOIN_SYMBOLS,
   USDC_MINT,
   WRAPPED_SOL_MINT,
+  assertValidSolanaAddress,
   getComputedFieldDisclaimer,
 } from './constants.js';
 import { ProvenanceCollector } from './provenance.js';
@@ -34,10 +35,7 @@ export async function auditSolanaTreasury(
     provenance = new ProvenanceCollector(appName),
   } = {}
 ) {
-  const addr = String(walletAddress || '').trim();
-  if (!addr || addr.length < 32) {
-    throw new Error('Invalid Solana wallet / Squads vault address.');
-  }
+  const addr = assertValidSolanaAddress(walletAddress, 'wallet / Squads vault address');
 
   const [balRes, pnlRes] = await Promise.allSettled([
     cgClient.getWalletBalances(addr, { valueUsdMin: 1, provenance }),

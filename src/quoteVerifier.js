@@ -4,6 +4,7 @@ import {
   SUPPORTED_FIAT_CURRENCIES,
   USDC_MINT,
   WRAPPED_SOL_MINT,
+  assertValidSolanaAddress,
   getComputedFieldDisclaimer,
 } from './constants.js';
 import { ProvenanceCollector } from './provenance.js';
@@ -25,7 +26,9 @@ export async function convertFiatToUsdc(
   { appName = 'Talvo', provenance = new ProvenanceCollector(appName) } = {}
 ) {
   const amount = num(fiatAmount, 0);
-  if (amount <= 0) throw new Error('Fiat amount must be greater than 0.');
+  if (amount < 0.01 || amount > 100_000_000) {
+    throw new Error('Fiat amount must be between 0.01 and 100,000,000.');
+  }
 
   const currency = SUPPORTED_FIAT_CURRENCIES.find((c) => c.code === String(fiatCode).toUpperCase());
   if (!currency) {
@@ -93,10 +96,24 @@ export async function verifySwapQuote(
     provenance = new ProvenanceCollector(appName),
   }
 ) {
+  const cleanInputMint = assertValidSolanaAddress(inputMint, 'inputMint');
+  const cleanOutputMint = assertValidSolanaAddress(outputMint, 'outputMint');
   const amtUi = num(inputAmountUi, 0);
-  if (amtUi <= 0) throw new Error('inputAmountUi must be greater than 0.');
+  if (amtUi <= 0 || amtUi > 1_000_000) {
+    throw new Error('inputAmountUi must be greater than 0 and at most 1,000,000.');
+  }
+  const cleanInputDecimals = Math.max(0, Math.min(18, Math.round(num(inputDecimals, 9))));
+  const cleanOutputDecimals = Math.max(0, Math.min(18, Math.round(num(outputDecimals, 6))));
+  const cleanSlippageBps = Math.max(1, Math.min(5000, Math.round(num(slippageBps, 50))));
+  if (
+    simulatedBadQuotePct !== null &&
+    simulatedBadQuotePct !== undefined &&
+    (!Number.isFinite(Number(simulatedBadQuotePct)) || Number(simulatedBadQuotePct) < 0 || Number(simulatedBadQuotePct) > 99)
+  ) {
+    throw new Error('simulatedBadQuotePct must be between 0 and 99.');
+  }
 
-  const mintsToPrice = Array.from(new Set([inputMint, outputMint]));
+  const mintsToPrice = Array.from(new Set([cleanInputMint, cleanOutputMint]));
   const CANONICAL_SPOT_IDS = {
     [WRAPPED_SOL_MINT]: 'solana',
     [USDC_MINT]: 'usd-coin',
@@ -117,9 +134,9 @@ export async function verifySwapQuote(
     return id && spotRes?.data?.[id]?.usd ? num(spotRes.data[id].usd, 0) : 0;
   };
 
-  const inputPriceUsd = spotPriceFor(inputMint) || num(prices[inputMint], inputMint === USDC_MINT ? 1 : 0);
-  const outputPriceUsd = spotPriceFor(outputMint) || num(prices[outputMint], outputMint === USDC_MINT ? 1 : 0);
-  const inputReserveUsd = num(reserves[inputMint], 0);
+  const inputPriceUsd = spotPriceFor(cleanInputMint) || num(prices[cleanInputMint], cleanInputMint === USDC_MINT ? 1 : 0);
+  const outputPriceUsd = spotPriceFor(cleanOutputMint) || num(prices[cleanOutputMint], cleanOutputMint === USDC_MINT ? 1 : 0);
+  const inputReserveUsd = num(reserves[cleanInputMint], 0);
 
   if (inputPriceUsd <= 0 || outputPriceUsd <= 0) {
     throw new Error('CoinGecko could not price one of the swap tokens onchain.');
@@ -129,11 +146,11 @@ export async function verifySwapQuote(
   const expectedOutputUi = inputValueUsd / outputPriceUsd;
 
   // Same-token transfer (e.g. paying directly in USDC) needs no DEX swap
-  if (inputMint === outputMint) {
+  if (cleanInputMint === cleanOutputMint) {
     return {
       isDirectTransfer: true,
-      inputMint,
-      outputMint,
+      inputMint: cleanInputMint,
+      outputMint: cleanOutputMint,
       inputAmountUi: amtUi,
       inputPriceUsd,
       outputPriceUsd,
@@ -150,8 +167,8 @@ export async function verifySwapQuote(
     };
   }
 
-  const atomicIn = Math.max(1, Math.round(amtUi * 10 ** inputDecimals));
-  const jupUrl = `${JUPITER_LITE_QUOTE_URL}?inputMint=${encodeURIComponent(inputMint)}&outputMint=${encodeURIComponent(outputMint)}&amount=${atomicIn}&slippageBps=${slippageBps}`;
+  const atomicIn = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.round(amtUi * 10 ** cleanInputDecimals)));
+  const jupUrl = `${JUPITER_LITE_QUOTE_URL}?inputMint=${encodeURIComponent(cleanInputMint)}&outputMint=${encodeURIComponent(cleanOutputMint)}&amount=${atomicIn}&slippageBps=${cleanSlippageBps}`;
 
   const t0 = Date.now();
   let jupRes;
@@ -231,7 +248,7 @@ export async function verifySwapQuote(
     summary: `Live Jupiter swap quote (${jupData.routePlan?.length || 1} leg route)`,
   });
 
-  let quotedOutputUi = num(jupData.outAmount, 0) / 10 ** outputDecimals;
+  let quotedOutputUi = num(jupData.outAmount, 0) / 10 ** cleanOutputDecimals;
   const priceImpactPct = Number((num(jupData.priceImpactPct, 0) * 100).toFixed(3));
   const routeDexes = (jupData.routePlan || [])
     .map((leg) => leg?.swapInfo?.label)

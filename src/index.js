@@ -9,3 +9,10 @@ export { analyzeLaunchpadSurvival, analyzeNarrativeRotation } from './cohortEngi
 export { auditSolanaTreasury, DEFAULT_TREASURY_POLICY } from './walletAnalyzer.js';
 export { generateGrounded } from './geminiClient.js';
 export { encodeEvidenceBrief, decodeEvidenceBrief, buildSiblingLinks } from './handoff.js';
+export {
+  sanitizeText,
+  securityHeaders,
+  createRateLimiter,
+  apiNotFoundHandler,
+  apiErrorHandler,
+} from './httpSecurity.js';

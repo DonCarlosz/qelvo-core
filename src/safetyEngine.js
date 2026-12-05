@@ -2,6 +2,7 @@ import {
   DEFAULT_SAFETY_THRESHOLDS,
   STABLECOIN_MINTS,
   WRAPPED_SOL_MINT,
+  assertValidSolanaAddress,
   getComputedFieldDisclaimer,
 } from './constants.js';
 import { ProvenanceCollector } from './provenance.js';
@@ -28,10 +29,7 @@ export async function analyzeTokenSafety(
     provenance = new ProvenanceCollector(appName),
   } = {}
 ) {
-  const cleanMint = String(mint || '').trim();
-  if (!cleanMint || cleanMint.length < 32) {
-    throw new Error('Invalid Solana token mint address.');
-  }
+  const cleanMint = assertValidSolanaAddress(mint, 'token mint');
 
   const isWrappedSol = cleanMint === WRAPPED_SOL_MINT;
   const isKnownStablecoin = STABLECOIN_MINTS.has(cleanMint);

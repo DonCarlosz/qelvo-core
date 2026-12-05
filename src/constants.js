@@ -74,6 +74,20 @@ export function getComputedFieldDisclaimer(appName = 'Qelvo') {
   return `Safety verdicts, risk scores, survival grades, and policy decisions are computed by ${appName} from live CoinGecko API market data and are not official CoinGecko fields or financial advice.`;
 }
 
+export const SOLANA_ADDRESS_REGEX = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export function isValidSolanaAddress(value) {
+  return typeof value === 'string' && SOLANA_ADDRESS_REGEX.test(value.trim());
+}
+
+export function assertValidSolanaAddress(value, label = 'Solana address') {
+  const clean = String(value || '').trim();
+  if (!SOLANA_ADDRESS_REGEX.test(clean)) {
+    throw new Error(`Invalid ${label}. Must be a valid Base58 Solana public key.`);
+  }
+  return clean;
+}
+
 // Default empirical safety thresholds (can be dynamically refined by Efua's live cohort benchmarks)
 export const DEFAULT_SAFETY_THRESHOLDS = {
   minSafeLiquidityUsd: 25_000,
