@@ -127,7 +127,7 @@ export class CoinGeckoClient {
 
   // --- Market & Multi-Fiat Endpoints ---
 
-  getSimplePrice(ids, vsCurrencies, { include24h = true, includeMcap = false, ttlMs = 15_000, provenance } = {}) {
+  getSimplePrice(ids, vsCurrencies, { include24h = true, includeMcap = false, ttlMs = 10_000, provenance } = {}) {
     return this.request(
       '/simple/price',
       {
@@ -140,15 +140,15 @@ export class CoinGeckoClient {
     );
   }
 
-  getGlobal({ ttlMs = 60_000, provenance } = {}) {
+  getGlobal({ ttlMs = 20_000, provenance } = {}) {
     return this.request('/global', {}, { ttlMs, provenance, summary: 'Global crypto market cap, volume & Fear/Greed' });
   }
 
-  getCategories({ order = 'market_cap_desc', ttlMs = 300_000, provenance } = {}) {
+  getCategories({ order = 'market_cap_desc', ttlMs = 25_000, provenance } = {}) {
     return this.request('/coins/categories', { order }, { ttlMs, provenance, summary: 'Crypto sector categories by market cap' });
   }
 
-  getTopGainersLosers({ vsCurrency = 'usd', duration = '24h', topCoins = '1000', ttlMs = 120_000, provenance } = {}) {
+  getTopGainersLosers({ vsCurrency = 'usd', duration = '24h', topCoins = '1000', ttlMs = 25_000, provenance } = {}) {
     return this.request(
       '/coins/top_gainers_losers',
       { vs_currency: vsCurrency, duration, top_coins: topCoins },
@@ -156,11 +156,11 @@ export class CoinGeckoClient {
     );
   }
 
-  getTrendingSearch({ ttlMs = 120_000, provenance } = {}) {
+  getTrendingSearch({ ttlMs = 45_000, provenance } = {}) {
     return this.request('/search/trending', {}, { ttlMs, provenance, summary: 'Trending CoinGecko search assets' });
   }
 
-  getNews({ perPage = 20, page = 1, coinId, ttlMs = 120_000, provenance } = {}) {
+  getNews({ perPage = 20, page = 1, coinId, ttlMs = 40_000, provenance } = {}) {
     return this.request(
       '/news',
       { per_page: perPage, page, coin_id: coinId },
@@ -168,7 +168,7 @@ export class CoinGeckoClient {
     );
   }
 
-  async getInsightsWithFallback({ perPage = 20, page = 1, ttlMs = 120_000, provenance } = {}) {
+  async getInsightsWithFallback({ perPage = 20, page = 1, ttlMs = 40_000, provenance } = {}) {
     try {
       const res = await this.request(
         '/insights',
@@ -185,7 +185,7 @@ export class CoinGeckoClient {
 
   // --- Solana On-Chain Endpoints ---
 
-  getOnchainTokenPrices(addresses, { network = SOLANA_NETWORK, ttlMs = 15_000, provenance } = {}) {
+  getOnchainTokenPrices(addresses, { network = SOLANA_NETWORK, ttlMs = 10_000, provenance } = {}) {
     const arr = (Array.isArray(addresses) ? addresses : String(addresses || '').split(','))
       .map((a) => assertValidSolanaAddress(a, 'Solana token mint'));
     const list = arr.join(',');
@@ -200,7 +200,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTokensMulti(addresses, { network = SOLANA_NETWORK, include = 'top_pools', ttlMs = 60_000, provenance } = {}) {
+  getTokensMulti(addresses, { network = SOLANA_NETWORK, include = 'top_pools', ttlMs = 25_000, provenance } = {}) {
     const arr = (Array.isArray(addresses) ? addresses : String(addresses || '').split(','))
       .map((a) => assertValidSolanaAddress(a, 'Solana token mint'));
     const list = arr.join(',');
@@ -211,7 +211,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTokenInfo(address, { network = SOLANA_NETWORK, ttlMs = 60_000, provenance } = {}) {
+  getTokenInfo(address, { network = SOLANA_NETWORK, ttlMs = 20_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(address, 'Solana token mint');
     return this.request(
       `/onchain/networks/${network}/tokens/${clean}/info`,
@@ -220,7 +220,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTokenTopHolders(address, { network = SOLANA_NETWORK, holders = 20, ttlMs = 60_000, provenance } = {}) {
+  getTokenTopHolders(address, { network = SOLANA_NETWORK, holders = 20, ttlMs = 25_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(address, 'Solana token mint');
     return this.request(
       `/onchain/networks/${network}/tokens/${clean}/top_holders`,
@@ -229,7 +229,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTokenPools(address, { network = SOLANA_NETWORK, include = 'base_token,quote_token,dex', page = 1, ttlMs = 45_000, provenance } = {}) {
+  getTokenPools(address, { network = SOLANA_NETWORK, include = 'base_token,quote_token,dex', page = 1, ttlMs = 15_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(address, 'Solana token mint');
     return this.request(
       `/onchain/networks/${network}/tokens/${clean}/pools`,
@@ -238,7 +238,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTokenTrades(address, { network = SOLANA_NETWORK, ttlMs = 20_000, provenance } = {}) {
+  getTokenTrades(address, { network = SOLANA_NETWORK, ttlMs = 12_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(address, 'Solana token mint');
     return this.request(
       `/onchain/networks/${network}/tokens/${clean}/trades`,
@@ -247,7 +247,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTokenOhlcv(address, { network = SOLANA_NETWORK, timeframe = 'hour', aggregate = 4, limit = 42, ttlMs = 60_000, provenance } = {}) {
+  getTokenOhlcv(address, { network = SOLANA_NETWORK, timeframe = 'hour', aggregate = 4, limit = 42, ttlMs = 15_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(address, 'Solana token mint');
     return this.request(
       `/onchain/networks/${network}/tokens/${clean}/ohlcv/${timeframe}`,
@@ -256,7 +256,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getMegafilterPools(params = {}, { ttlMs = 120_000, provenance } = {}) {
+  getMegafilterPools(params = {}, { ttlMs = 45_000, provenance } = {}) {
     return this.request(
       '/onchain/pools/megafilter',
       { networks: SOLANA_NETWORK, ...params },
@@ -264,7 +264,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getTrendingPools({ network = SOLANA_NETWORK, include = 'base_token,quote_token,dex', page = 1, ttlMs = 45_000, provenance } = {}) {
+  getTrendingPools({ network = SOLANA_NETWORK, include = 'base_token,quote_token,dex', page = 1, ttlMs = 20_000, provenance } = {}) {
     return this.request(
       `/onchain/networks/${network}/trending_pools`,
       { include, page },
@@ -272,7 +272,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getNewPools({ network = SOLANA_NETWORK, include = 'base_token,quote_token,dex', page = 1, ttlMs = 45_000, provenance } = {}) {
+  getNewPools({ network = SOLANA_NETWORK, include = 'base_token,quote_token,dex', page = 1, ttlMs = 15_000, provenance } = {}) {
     return this.request(
       `/onchain/networks/${network}/new_pools`,
       { include, page },
@@ -282,7 +282,7 @@ export class CoinGeckoClient {
 
   // --- Solana Wallet Endpoints ---
 
-  getWalletBalances(walletAddress, { networks = SOLANA_NETWORK, perPage = 100, valueUsdMin = 1, ttlMs = 30_000, provenance } = {}) {
+  getWalletBalances(walletAddress, { networks = SOLANA_NETWORK, perPage = 100, valueUsdMin = 1, ttlMs = 20_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(walletAddress, 'Solana wallet address');
     return this.request(
       `/onchain/wallets/${clean}/balances`,
@@ -291,7 +291,7 @@ export class CoinGeckoClient {
     );
   }
 
-  getWalletPnl(walletAddress, { networks = SOLANA_NETWORK, perPage = 100, ttlMs = 60_000, provenance } = {}) {
+  getWalletPnl(walletAddress, { networks = SOLANA_NETWORK, perPage = 100, ttlMs = 25_000, provenance } = {}) {
     const clean = assertValidSolanaAddress(walletAddress, 'Solana wallet address');
     return this.request(
       `/onchain/wallets/${clean}/pnl`,

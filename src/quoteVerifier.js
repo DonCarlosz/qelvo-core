@@ -37,7 +37,7 @@ export async function convertFiatToUsdc(
 
   const fxRes = await cgClient.getSimplePrice(['usd-coin', 'solana'], ['usd', currency.cgKey], {
     include24h: true,
-    ttlMs: 15_000,
+    ttlMs: 10_000,
     provenance,
   });
 
@@ -122,7 +122,7 @@ export async function verifySwapQuote(
 
   const [cgPriceRes, spotRes] = await Promise.all([
     cgClient.getOnchainTokenPrices(mintsToPrice, { provenance }),
-    spotIds.length > 0 ? cgClient.getSimplePrice(spotIds, 'usd', { include24h: false, ttlMs: 15_000, provenance }) : Promise.resolve(null),
+    spotIds.length > 0 ? cgClient.getSimplePrice(spotIds, 'usd', { include24h: false, ttlMs: 10_000, provenance }) : Promise.resolve(null),
   ]);
 
   const prices = cgPriceRes.data?.data?.attributes?.token_prices || {};

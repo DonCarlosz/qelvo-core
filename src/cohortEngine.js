@@ -66,15 +66,15 @@ export async function analyzeLaunchpadSurvival(
         const [recentRes, aged7dRes, aged30dRes] = await Promise.allSettled([
           cgClient.getMegafilterPools(
             { dexes: lp.id, sort: 'pool_created_at_desc', page: 1 },
-            { ttlMs: 180_000, provenance }
+            { ttlMs: 45_000, provenance }
           ),
           cgClient.getMegafilterPools(
             { dexes: lp.id, pool_created_hour_min: 168, sort: 'h24_volume_usd_desc', page: 1 },
-            { ttlMs: 180_000, provenance }
+            { ttlMs: 45_000, provenance }
           ),
           cgClient.getMegafilterPools(
             { dexes: lp.id, pool_created_hour_min: 720, reserve_in_usd_min: 10_000, sort: 'h24_volume_usd_desc', page: 1 },
-            { ttlMs: 300_000, provenance }
+            { ttlMs: 55_000, provenance }
           ),
         ]);
 
