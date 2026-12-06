@@ -58,9 +58,9 @@ export async function analyzeLaunchpadSurvival(
 ) {
   const results = [];
 
-  // Query each launchpad for (a) recent launches sorted newest-first, and (b) 7d+ aged active pools
-  for (let i = 0; i < launchpads.length; i += 2) {
-    const batch = launchpads.slice(i, i + 2);
+  // Query each launchpad in parallel batches of 3 for fast cold-load latency without spiking rate limits
+  for (let i = 0; i < launchpads.length; i += 3) {
+    const batch = launchpads.slice(i, i + 3);
     const batchSettled = await Promise.all(
       batch.map(async (lp) => {
         const [recentRes, aged7dRes, aged30dRes] = await Promise.allSettled([

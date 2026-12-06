@@ -58,21 +58,24 @@ export function buildSiblingLinks({
   brief = null,
   source = 'qelvo',
   urls = {
-    talvo: process.env.TALVO_PUBLIC_URL || 'http://localhost:4001',
-    nchedo: process.env.NCHEDO_PUBLIC_URL || 'http://localhost:4002',
-    efua: process.env.EFUA_PUBLIC_URL || 'http://localhost:4003',
+    talvo: process.env.TALVO_PUBLIC_URL || 'https://talvo-pay.onrender.com',
+    nchedo: process.env.NCHEDO_PUBLIC_URL || 'https://nchedo-solana-agent.onrender.com',
+    efua: process.env.EFUA_PUBLIC_URL || 'https://efua-solana-observatory.onrender.com',
   },
 } = {}) {
+  const talvoBase = String(urls.talvo || 'https://talvo-pay.onrender.com').replace(/\/+$/, '');
+  const nchedoBase = String(urls.nchedo || 'https://nchedo-solana-agent.onrender.com').replace(/\/+$/, '');
+  const efuaBase = String(urls.efua || 'https://efua-solana-observatory.onrender.com').replace(/\/+$/, '');
   const links = {};
 
   if (mint) {
-    links.talvoPayCheck = `${urls.talvo}/?checkMint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
-    links.nchedoAudit = `${urls.nchedo}/?mint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
-    links.efuaEmbed = `${urls.efua}/?embedMint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
+    links.talvoPayCheck = `${talvoBase}/check?mint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
+    links.nchedoAudit = `${nchedoBase}/firewall?out=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
+    links.efuaEmbed = `${efuaBase}/embeds?type=token&mint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
   }
 
   if (wallet) {
-    links.nchedoTreasury = `${urls.nchedo}/?wallet=${encodeURIComponent(wallet)}&from=${encodeURIComponent(source)}`;
+    links.nchedoTreasury = `${nchedoBase}/treasury?wallet=${encodeURIComponent(wallet)}&from=${encodeURIComponent(source)}`;
   }
 
   if (brief) {
@@ -86,7 +89,7 @@ export function buildSiblingLinks({
       source,
       createdAt: new Date().toISOString(),
     };
-    links.efuaBroadcast = `${urls.efua}/?brief=${encodeURIComponent(encodeEvidenceBrief(compact))}&from=${encodeURIComponent(source)}`;
+    links.efuaBroadcast = `${efuaBase}/broadcast?brief=${encodeURIComponent(encodeEvidenceBrief(compact))}&from=${encodeURIComponent(source)}`;
   }
 
   return links;

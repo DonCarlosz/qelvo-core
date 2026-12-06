@@ -21,23 +21,44 @@ function stripCodeFences(text) {
   return m ? m[1].trim() : s;
 }
 
-async function callGemini({ apiKey, model, systemPrompt, userPrompt, jsonMode = false }) {
+async function callGemini({
+  apiKey,
+  model,
+  systemPrompt,
+  userPrompt,
+  jsonMode = false,
+  fast = false,
+  temperature = 0.2,
+  maxOutputTokens = null,
+  timeoutMs = 32_000,
+}) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const body = {
+  const supportsThinkingLevel = fast && /gemini-(?:2\.5|3(?:\.\d+)?)-flash(?!-lite)/i.test(model);
+
+  const buildBody = (useThinking) => ({
     systemInstruction: { parts: [{ text: systemPrompt }] },
     contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
     generationConfig: {
-      temperature: 0.2,
+      temperature,
       ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+      ...(maxOutputTokens ? { maxOutputTokens } : {}),
+      ...(useThinking ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}),
     },
-  };
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(32_000),
   });
+
+  const doRequest = (useThinking) =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildBody(useThinking)),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+
+  let res = await doRequest(supportsThinkingLevel);
+  if (!res.ok && supportsThinkingLevel && res.status === 400) {
+    // Gracefully retry without thinkingConfig if a custom model version does not support it
+    res = await doRequest(false);
+  }
 
   if (!res.ok) {
     const errText = await res.text();
@@ -120,10 +141,15 @@ export async function generateGrounded({
   taskPrompt,
   verifiedContext,
   jsonMode = false,
+  fast = false,
+  temperature = 0.2,
+  maxOutputTokens = null,
+  timeoutMs = null,
   byok = null, // { provider: 'gemini'|'openai'|'anthropic'|'openrouter', apiKey, model }
   fallbackFn = null,
 }) {
-  const fullPrompt = `${taskPrompt}\n\nVERIFIED_DATA_CONTEXT:\n${JSON.stringify(verifiedContext, null, 2)}`;
+  const effectiveTimeout = timeoutMs || (fast ? 12_000 : 32_000);
+  const fullPrompt = `${taskPrompt}\n\nVERIFIED_DATA_CONTEXT:\n${fast ? JSON.stringify(verifiedContext) : JSON.stringify(verifiedContext, null, 2)}`;
 
   const provider = byok?.apiKey ? byok.provider || 'gemini' : 'gemini';
   const apiKey = byok?.apiKey || process.env.GEMINI_API_KEY || '';
@@ -141,10 +167,30 @@ export async function generateGrounded({
       const primary = byok?.model || process.env.GEMINI_MODEL || 'gemini-3.5-flash';
       const secondary = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
       try {
-        result = await callGemini({ apiKey, model: primary, systemPrompt: GROUNDING_SYSTEM_PROMPT, userPrompt: fullPrompt, jsonMode });
+        result = await callGemini({
+          apiKey,
+          model: primary,
+          systemPrompt: GROUNDING_SYSTEM_PROMPT,
+          userPrompt: fullPrompt,
+          jsonMode,
+          fast,
+          temperature,
+          maxOutputTokens,
+          timeoutMs: effectiveTimeout,
+        });
       } catch (primaryErr) {
         if (primary === secondary) throw primaryErr;
-        result = await callGemini({ apiKey, model: secondary, systemPrompt: GROUNDING_SYSTEM_PROMPT, userPrompt: fullPrompt, jsonMode });
+        result = await callGemini({
+          apiKey,
+          model: secondary,
+          systemPrompt: GROUNDING_SYSTEM_PROMPT,
+          userPrompt: fullPrompt,
+          jsonMode,
+          fast: false,
+          temperature,
+          maxOutputTokens,
+          timeoutMs: effectiveTimeout,
+        });
       }
     } else if (provider === 'openai') {
       result = await callOpenAiCompatible({
