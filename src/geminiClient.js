@@ -12,13 +12,27 @@ NON-NEGOTIABLE ANTI-HALLUCINATION RULES:
 2. NEVER invent, estimate, or recall market figures from memory. If a metric is null or missing, explicitly state it is unavailable.
 3. Attach inline provenance citation tags like [CG-1], [CG-2], or [JUP-1] matching the exact callId entries in VERIFIED_DATA_CONTEXT.provenance.citations after key numeric claims.
 4. Keep outputs crisp, analytical, and free of filler or financial advice disclaimers beyond noting data-computed findings.
-5. Output ONLY valid JSON matching the requested schema when JSON is requested.
+5. Output ONLY valid JSON matching the requested schema when JSON is explicitly requested; otherwise output crisp plain prose with no markdown code fences or JSON wrappers.
 `.trim();
 
 function stripCodeFences(text) {
   const s = String(text || '').trim();
   const m = s.match(/^```(?:json)?\s*([\s\S]*?)```$/i);
   return m ? m[1].trim() : s;
+}
+
+function cleanProseOutput(text) {
+  const unwrapped = stripCodeFences(text);
+  if (unwrapped.startsWith('{') && unwrapped.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(unwrapped);
+      const firstStr = parsed?.verdict || parsed?.summary || parsed?.memo || parsed?.text;
+      if (typeof firstStr === 'string' && firstStr.trim()) return firstStr.trim();
+    } catch {
+      // keep raw text if not valid JSON
+    }
+  }
+  return unwrapped;
 }
 
 async function callGemini({
@@ -222,7 +236,7 @@ export async function generateGrounded({
       throw new Error(`Unsupported LLM provider: ${provider}`);
     }
 
-    const output = jsonMode ? JSON.parse(stripCodeFences(result.text)) : result.text;
+    const output = jsonMode ? JSON.parse(stripCodeFences(result.text)) : cleanProseOutput(result.text);
     return { output, mode: 'llm_grounded', provider: result.provider, model: result.model };
   } catch (err) {
     if (typeof fallbackFn === 'function') {
