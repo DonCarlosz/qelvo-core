@@ -6,9 +6,10 @@ Open-source Solana and CoinGecko Pro API verification engine powering the **Qelv
 
 ## Ecosystem Products Powered by `qelvo-core`
 
-- **[Talvo](https://github.com/DonCarlosz/talvo)** ([Live Demo](https://talvo-pay.onrender.com)) | Track 4 (Consumer Apps): Multi-fiat "Pay With Any Solana Token" checkout, Solana Pay QR, Solana Actions/Blinks, and RWA-aware Pre-Pay Safety Shield.
-- **[Nchedo](https://github.com/DonCarlosz/nchedo)** ([Live Demo](https://nchedo-solana-agent.onrender.com)) | Track 3 (AI Agents): Policy-leashed Solana AI Trade Firewall, installable stdio MCP Server, and Autonomous Squads v4 DAO Treasury Guardian.
+- **[Oja](https://github.com/DonCarlosz/oja)** ([Live Demo](https://oja-solana-desk.onrender.com)) | Track 1 (Trading & Financial Markets): Survivorship-free Solana DEX strategy backtester, tokenized stock (RWA) spread & LP risk planner, and wallet hidden-slippage execution audit.
 - **[Efua](https://github.com/DonCarlosz/efua)** ([Live Demo](https://efua-solana-observatory.onrender.com)) | Track 2 (Analytics, Data & Media): Live Solana Launchpad Survival Observatory, Sector Rotation Radar, Writer Embed Studio, and 60s Automated Broadcast Video Studio.
+- **[Nchedo](https://github.com/DonCarlosz/nchedo)** ([Live Demo](https://nchedo-solana-agent.onrender.com)) | Track 3 (AI Agents): Policy-leashed Solana AI Trade Firewall, installable stdio MCP Server, and Autonomous Squads v4 DAO Treasury Guardian.
+- **[Talvo](https://github.com/DonCarlosz/talvo)** ([Live Demo](https://talvo-pay.onrender.com)) | Track 4 (Consumer Apps): Multi-fiat "Pay With Any Solana Token" checkout, Solana Pay QR, Solana Actions/Blinks, and RWA-aware Pre-Pay Safety Shield.
 
 ---
 
