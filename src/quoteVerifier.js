@@ -76,6 +76,21 @@ export async function convertFiatToUsdc(
   };
 }
 
+const MAX_INPUT_AMOUNT_UI = 100_000_000_000;
+const MAX_SOLANA_U64 = 18_446_744_073_709_551_615n;
+
+function toAtomicAmountString(amtUi, decimals) {
+  const fixed = amtUi.toFixed(Math.min(decimals, 12));
+  const [wholeRaw, fracRaw = ''] = fixed.split('.');
+  const whole = wholeRaw.replace(/^0+(?=\d)/, '') || '0';
+  const fracPadded = fracRaw.slice(0, decimals).padEnd(decimals, '0');
+  const combined = `${whole}${fracPadded}`.replace(/^0+(?=\d)/, '') || '0';
+  let bi = BigInt(combined);
+  if (bi < 1n) bi = 1n;
+  if (bi > MAX_SOLANA_U64) bi = MAX_SOLANA_U64;
+  return bi.toString();
+}
+
 /**
  * Compares a live Jupiter Lite swap quote against CoinGecko's live onchain market price.
  * Used both by Talvo (merchant checkout verification) and Nchedo (AI trade firewall).
@@ -99,8 +114,8 @@ export async function verifySwapQuote(
   const cleanInputMint = assertValidSolanaAddress(inputMint, 'inputMint');
   const cleanOutputMint = assertValidSolanaAddress(outputMint, 'outputMint');
   const amtUi = num(inputAmountUi, 0);
-  if (amtUi <= 0 || amtUi > 1_000_000) {
-    throw new Error('inputAmountUi must be greater than 0 and at most 1,000,000.');
+  if (amtUi <= 0 || amtUi > MAX_INPUT_AMOUNT_UI) {
+    throw new Error('inputAmountUi must be greater than 0 and at most 100,000,000,000.');
   }
   const cleanInputDecimals = Math.max(0, Math.min(18, Math.round(num(inputDecimals, 9))));
   const cleanOutputDecimals = Math.max(0, Math.min(18, Math.round(num(outputDecimals, 6))));
@@ -167,7 +182,7 @@ export async function verifySwapQuote(
     };
   }
 
-  const atomicIn = Math.min(Number.MAX_SAFE_INTEGER, Math.max(1, Math.round(amtUi * 10 ** cleanInputDecimals)));
+  const atomicIn = toAtomicAmountString(amtUi, cleanInputDecimals);
   const jupUrl = `${JUPITER_LITE_QUOTE_URL}?inputMint=${encodeURIComponent(cleanInputMint)}&outputMint=${encodeURIComponent(cleanOutputMint)}&amount=${atomicIn}&slippageBps=${cleanSlippageBps}`;
 
   const t0 = Date.now();
@@ -345,15 +360,29 @@ export async function quoteMerchantPayment(
     )
   );
 
-  const quote = await verifySwapQuote(cgClient, {
-    inputMint: payTokenMint,
-    outputMint: USDC_MINT,
-    inputAmountUi: requiredTokenAmount,
-    inputDecimals: safety.token.decimals || 6,
-    outputDecimals: 6,
-    appName: 'Talvo',
-    provenance,
-  });
+  let quote;
+  if (!Number.isFinite(requiredTokenAmount) || requiredTokenAmount <= 0 || requiredTokenAmount > MAX_INPUT_AMOUNT_UI) {
+    quote = {
+      isDirectTransfer: false,
+      expectedOutputUi: fx.settlement.usdcAmount,
+      quotedOutputUi: null,
+      divergencePct: null,
+      priceImpactPct: null,
+      routeDexes: [],
+      verdict: 'BLOCKED',
+      reason: 'Token unit price is too microscopic to settle this invoice cleanly via DEX liquidity.',
+    };
+  } else {
+    quote = await verifySwapQuote(cgClient, {
+      inputMint: payTokenMint,
+      outputMint: USDC_MINT,
+      inputAmountUi: requiredTokenAmount,
+      inputDecimals: safety.token.decimals || 6,
+      outputDecimals: 6,
+      appName: 'Talvo',
+      provenance,
+    });
+  }
 
   const safetyBlocked =
     safety.assessment.verdict === 'BLOCKED' ||
