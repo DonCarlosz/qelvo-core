@@ -61,21 +61,25 @@ export function buildSiblingLinks({
     talvo: process.env.TALVO_PUBLIC_URL || 'https://talvo-pay.onrender.com',
     nchedo: process.env.NCHEDO_PUBLIC_URL || 'https://nchedo-solana-agent.onrender.com',
     efua: process.env.EFUA_PUBLIC_URL || 'https://efua-solana-observatory.onrender.com',
+    oja: process.env.OJA_PUBLIC_URL || 'https://oja-solana-desk.onrender.com',
   },
 } = {}) {
   const talvoBase = String(urls.talvo || 'https://talvo-pay.onrender.com').replace(/\/+$/, '');
   const nchedoBase = String(urls.nchedo || 'https://nchedo-solana-agent.onrender.com').replace(/\/+$/, '');
   const efuaBase = String(urls.efua || 'https://efua-solana-observatory.onrender.com').replace(/\/+$/, '');
+  const ojaBase = String(urls.oja || 'https://oja-solana-desk.onrender.com').replace(/\/+$/, '');
   const links = {};
 
   if (mint) {
     links.talvoPayCheck = `${talvoBase}/check?mint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
     links.nchedoAudit = `${nchedoBase}/firewall?out=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
     links.efuaEmbed = `${efuaBase}/embeds?type=token&mint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
+    links.ojaBacktest = `${ojaBase}/backtest?mint=${encodeURIComponent(mint)}&from=${encodeURIComponent(source)}`;
   }
 
   if (wallet) {
     links.nchedoTreasury = `${nchedoBase}/treasury?wallet=${encodeURIComponent(wallet)}&from=${encodeURIComponent(source)}`;
+    links.ojaSlippage = `${ojaBase}/slippage?wallet=${encodeURIComponent(wallet)}&from=${encodeURIComponent(source)}`;
   }
 
   if (brief) {

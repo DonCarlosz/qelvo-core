@@ -256,6 +256,24 @@ export class CoinGeckoClient {
     );
   }
 
+  getPoolOhlcv(poolAddress, { network = SOLANA_NETWORK, timeframe = 'hour', aggregate = 1, limit = 168, currency = 'usd', ttlMs = 20_000, provenance } = {}) {
+    const clean = assertValidSolanaAddress(poolAddress, 'Solana pool address');
+    return this.request(
+      `/onchain/networks/${network}/pools/${clean}/ohlcv/${timeframe}`,
+      { aggregate, limit, currency },
+      { ttlMs, provenance, summary: `Solana pool OHLCV (${timeframe} x${aggregate}, ${limit} bars) for ${clean.slice(0, 6)}...` }
+    );
+  }
+
+  getPoolTrades(poolAddress, { network = SOLANA_NETWORK, ttlMs = 15_000, provenance } = {}) {
+    const clean = assertValidSolanaAddress(poolAddress, 'Solana pool address');
+    return this.request(
+      `/onchain/networks/${network}/pools/${clean}/trades`,
+      {},
+      { ttlMs, provenance, summary: `Recent Solana pool trades for ${clean.slice(0, 6)}...` }
+    );
+  }
+
   getMegafilterPools(params = {}, { ttlMs = 45_000, provenance } = {}) {
     return this.request(
       '/onchain/pools/megafilter',
@@ -300,7 +318,30 @@ export class CoinGeckoClient {
     );
   }
 
+  getWalletTrades(walletAddress, { network = SOLANA_NETWORK, page = 1, ttlMs = 20_000, provenance } = {}) {
+    const clean = assertValidSolanaAddress(walletAddress, 'Solana wallet address');
+    return this.request(
+      `/onchain/networks/${network}/wallets/${clean}/trades`,
+      { page },
+      { ttlMs, provenance, summary: `Solana wallet historical swap trades for ${clean.slice(0, 6)}...` }
+    );
+  }
+
   // --- RWA Endpoints ---
+
+  getRwaList({ ttlMs = 12 * 60 * 60 * 1000, provenance } = {}) {
+    return this.request('/rwas/list', {}, { ttlMs, provenance, summary: 'List of CoinGecko tracked RWAs' });
+  }
+
+  getRwaTickers(rwaId, { depth = true, dexPairFormat = 'symbol', page = 1, ttlMs = 20_000, provenance } = {}) {
+    const cleanId = String(rwaId || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (!cleanId) throw new Error('Invalid RWA id.');
+    return this.request(
+      `/rwas/${cleanId}/tickers`,
+      { depth: depth ? 'true' : undefined, dex_pair_format: dexPairFormat, page },
+      { ttlMs, provenance, summary: `RWA CEX/DEX tickers & 2% depth for ${cleanId}` }
+    );
+  }
 
   getRwaIssuersList({ ttlMs = 24 * 60 * 60 * 1000, provenance } = {}) {
     return this.request('/rwas/issuers/list', {}, { ttlMs, provenance, summary: 'List of verified RWA issuers' });
